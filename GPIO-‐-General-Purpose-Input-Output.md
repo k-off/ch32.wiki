@@ -75,13 +75,17 @@ Input data register contains values for each of available pins (8 to 24 dependin
 
 Output data register contains values for each of available pins (8 to 24 depending on on MCU). Read/Write data. Offset from GPIO base address 0x0C.
 
+**In input mode configuration: writing 1 to a bit sets corresponding pin as input pull-up, 0 - pin as input pull-down.**
+
 |Bit|31|30|29|28|27|26|25|24|...|7|6|5|4|3|2|1|0|
 |  -|- |- |- |- |- |- |- |- |-  |-|-|-|-|-|-|-|-|
 |Pin|* |* |* |* |* |* |* |* |...|7|6|5|4|3|2|1|0|
 
 ## BSHR / BSXR
 
-Bit set-reset register. Write `1` to bits 16-31 to reset  pins 0-15 (value 0). Write `1` to bits 0-15 to set (value 1) pins 1-15. Write-only. Number of pins depends on MCU. 
+Bit set-reset register. Write `1` to bits 16-31 to reset  pins 0-15 (value 0). Write `1` to bits 0-15 to set (value 1) pins 1-15. Write-only. Number of pins depends on MCU.
+
+**Atomic operation - thread safe.**
 
 **BSHR**: Offset from GPIO base address 0x10.
 |Bit|31|...|16|<-Reset bits|Set bits->|15|...|0|
@@ -110,4 +114,72 @@ Configuration lock register. Locks configuration of pins marked in this register
 |Pin| *|...| *|LCK|23(7)|...|0|
 
 # Examples
+
+## CFGLR / CFGHR / CFGXR
+
+```
+// Example 1: Configure PA1 as input with pull-up
+GPIOA->CFGLR &= ~(0xF << (1 * 4));    // Clear config for PA1
+GPIOA->CFGLR |= (0x8 << (1 * 4));     // Input (00) with pull-up (10)
+GPIOA->OUTDR |= (1 << 1);             // Enable pull-up
+
+// Example 2: Configure PA7 as 30MHz push-pull output
+GPIOA->CFGLR &= ~(0xF << (7 * 4));    // Clear config for PA7
+GPIOA->CFGLR |= (0x3 << (7 * 4));     // Output 30MHz (11) push-pull (00)
+```
+
+## INDR
+
+```
+// Example 1: Read single pin
+uint8_t pin_state = (GPIOA->INDR & (1 << 3)) ? 1 : 0;  // Read PA3
+
+// Example 2: Read multiple pins with mask
+uint16_t pins_state = GPIOA->INDR & 0x0F00;  // Read PA8-PA11
+```
+
+## OUTDR
+
+```
+// Example 1: Set multiple pins at once
+GPIOA->OUTDR = 0x0F;                  // Set PA0-PA3 high, others low
+
+// Example 2: Modify single pin while preserving others
+GPIOA->OUTDR |= (1 << 5);             // Set PA5 high
+GPIOA->OUTDR &= ~(1 << 6);            // Set PA6 low
+```
+
+## BSHR / BSXR
+
+```
+// Example 1: Set and reset different pins atomically
+GPIOA->BSHR = (1 << 2) | (1 << (16 + 3));  // Set PA2, reset PA3
+
+// Example 2: Toggle multiple pins
+GPIOA->BSHR = 0x00050003;  // Set PA0,PA1, reset PA16,PA18
+```
+
+## LCKR
+
+```
+// Example 1: Lock configuration for PA2
+void LockPin(GPIO_TypeDef* GPIO, uint16_t pin) {
+    uint32_t lock = (1 << 8) | (1 << pin);
+    GPIO->LCKR = lock;           // Write 1
+    GPIO->LCKR = (1 << pin);     // Write 0
+    GPIO->LCKR = lock;           // Write 1
+    uint32_t tmp = GPIO->LCKR;   // Read
+    tmp = GPIO->LCKR;            // Read again to confirm
+}
+
+// Example 2: Lock multiple pins
+void LockPins(GPIO_TypeDef* GPIO, uint16_t pins) {
+    uint32_t lock = (1 << 24) | pins;
+    GPIO->LCKR = lock;
+    GPIO->LCKR = pins;
+    GPIO->LCKR = lock;
+    uint32_t tmp = GPIO->LCKR;
+    tmp = GPIO->LCKR;
+}
+```
 
