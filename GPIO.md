@@ -39,18 +39,23 @@ Each pin has 4 bits available for it's configuration: **CFGx** and **MODx** - 2 
 |-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
 |Bit index |31-30|29-28|27-26|25-24|23-22|21-20|19-18|17-16|15-14|13-12|11-10|9-8|7-6|5-4|3-2|1-0|
 
-**Possible configurations of a pin**
+**CFG values**
+|HEX|Bit1|Bit0|Description if MOD == 0|Description if MOD > 0|
+|-|-|-|-|-|
+|0x0|0|0|Analog input           |Push-Pull output|
+|0x1|0|1|Floating input         |Open-drain output|
+|0x2|1|0|Pull-up/Pull-down input|Push-Pull alt. function output|
+|0x3|1|1|Reserved               |Open-drain alt. function output|
 
-|HEX|CFGx1|CFGx0|MODx1|MODx0|Description|
-|-|-|-|-|-|-|
-|0x0| | | | | |
-|0x1| | | | | |
-|0x2| | | | | |
-|0x3| | | | | |
-|0x4| | | | | |
-|0x5| | | | | |
-|0x6| | | | | |
-|0x7| | | | | |
+**MOD values**
+|HEX|Bit1|Bit0|Description|
+|-|-|-|-|
+|0x0|0|0|Input mode|
+|0x1|0|1|Output <10MHz|
+|0x2|1|0|Output <20MHz|
+|0x3|1|1|Output <30MHz|
+
+
 
 
 | | | | | | | | | | | | | | | | |
