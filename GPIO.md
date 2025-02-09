@@ -1,6 +1,6 @@
 GPIO (General Purpose Input/Output) is a feature available on most modern microcontrollers (MCUs) that provides easy access to the device's internal properties. GPIO pins are uncommitted digital signal pins on an integrated circuit or electronic circuit board that can be used as either an input or an output, or both, and are controllable by software.
 
-An MCU can have several GPIO ports (A .. H) each containing up to 16 pins.
+An MCU can have several GPIO ports (A .. H) each containing up to 24 pins (up to 8 pins for CH32V003).
 Each GPIO has a couple of registers associated with it:
 
 **Configuration Registers**
@@ -33,7 +33,7 @@ Each pin has 4 bits available for it's configuration: **CFGx** and **MODx** - 2 
 |-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
 |Bit index |31-30|29-28|27-26|25-24|23-22|21-20|19-18|17-16|15-14|13-12|11-10|9-8|7-6|5-4|3-2|1-0|
 
-**CFGHR** is used to configure **pins 8-15**
+**CFGHR** is used to configure **pins 8-15** (not available for CH32V003)
 
 |Purpose|CFG15|MOD15|CFG14|MOD14|CFG13|MOD13|CFG12|MOD12|CFG11|MOD11|CFG10|MOD10|CFG9|MOD9|CFG8|MOD8|
 |-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
@@ -55,10 +55,15 @@ Each pin has 4 bits available for it's configuration: **CFGx** and **MODx** - 2 
 |0x2|1|0|Output <20MHz|
 |0x3|1|1|Output <30MHz|
 
+## INDR
+
+Input data register contains values for each of available pins (8 to 24 depending on on MCU)
 
 
+|Bit|31|30|29|28|27|26|25|24|...|7|6|5|4|3|2|1|0|
+|  -|- |- |- |- |- |- |- |- |-  |-|-|-|-|-|-|-|-|
+|Pin|* |* |* |* |* |* |* |* |...|7|6|5|4|3|2|1|0|
 
 | | | | | | | | | | | | | | | | |
 |-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
-| | | | | | | | | | | | | | | | |
 | | | | | | | | | | | | | | | | |
