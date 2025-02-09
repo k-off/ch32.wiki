@@ -13,8 +13,8 @@ Each GPIO has a couple of registers associated with it:
 **Data Registers**
 |Name|Description|
 |-|-|
-|OUTDR|Output Data Register|
 |INDR|Input Data Register|
+|OUTDR|Output Data Register|
 |BSHR|Bit Set/Reset Register|
 |BCR |Bit Clear Register|
 |LCKR|Configuration Lock Register|
@@ -25,7 +25,7 @@ All registers of a GPIO are 32bit wide. Some of the bits might be reserved.
 
 ## CFGLR / CFGHR
 
-**CFGLR** is used to configure **pins 0-7**
+**CFGLR** is used to configure **pins 0-7**. Offset from GPIO base address 0x00.
 
 Each pin has 4 bits available for it's configuration: **CFGx** and **MODx** - 2 bits each
 
@@ -33,7 +33,7 @@ Each pin has 4 bits available for it's configuration: **CFGx** and **MODx** - 2 
 |-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
 |Bit index |31-30|29-28|27-26|25-24|23-22|21-20|19-18|17-16|15-14|13-12|11-10|9-8|7-6|5-4|3-2|1-0|
 
-**CFGHR** is used to configure **pins 8-15** (not available for CH32V003)
+**CFGHR** is used to configure **pins 8-15** (not available for CH32V003). Offset from GPIO base address 0x04.
 
 |Purpose|CFG15|MOD15|CFG14|MOD14|CFG13|MOD13|CFG12|MOD12|CFG11|MOD11|CFG10|MOD10|CFG9|MOD9|CFG8|MOD8|
 |-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
@@ -57,12 +57,29 @@ Each pin has 4 bits available for it's configuration: **CFGx** and **MODx** - 2 
 
 ## INDR
 
-Input data register contains values for each of available pins (8 to 24 depending on on MCU)
-
+Input data register contains values for each of available pins (8 to 24 depending on on MCU). Read-only data. Offset from GPIO base address 0x08.
 
 |Bit|31|30|29|28|27|26|25|24|...|7|6|5|4|3|2|1|0|
 |  -|- |- |- |- |- |- |- |- |-  |-|-|-|-|-|-|-|-|
 |Pin|* |* |* |* |* |* |* |* |...|7|6|5|4|3|2|1|0|
+
+## OUTDR
+
+Output data register contains values for each of available pins (8 to 24 depending on on MCU). Read/Write data. Offset from GPIO base address 0x0C.
+
+|Bit|31|30|29|28|27|26|25|24|...|7|6|5|4|3|2|1|0|
+|  -|- |- |- |- |- |- |- |- |-  |-|-|-|-|-|-|-|-|
+|Pin|* |* |* |* |* |* |* |* |...|7|6|5|4|3|2|1|0|
+
+## BSHR
+
+Bit set-reset register. Write `1` to bits 16-31 to reset (value 0) pins 1-15. Write `1` to bits 0-15 to set (value 1) pins 1-15. Write-only. Number of pins depends on MCU. Offset from GPIO base address 0x10.
+
+|Bit|31|...|16|<-Reset bits|Set bits->|15|...|0|
+|  -|- |-  |- |-           |-         |- |  -|-|
+|Pin|15|...|0 |<-Reset pins|Set pins->|15|...|0|
+
+
 
 | | | | | | | | | | | | | | | | |
 |-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
