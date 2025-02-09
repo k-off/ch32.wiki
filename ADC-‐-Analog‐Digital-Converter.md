@@ -1,4 +1,4 @@
-# ADC (Analog-to-Digital Converter)
+# General info
 
 The Analog-to-Digital Converter (ADC) in the CH32 microcontroller series plays a crucial role in interfacing the microcontroller with the analog world. It converts analog signals, such as those from sensors, into digital values that the microcontroller can process. Maximum measured voltage of ADC must be not higher than supply voltage of the MCU, ie 3.3V or 5V.
 
@@ -12,7 +12,7 @@ The Analog-to-Digital Converter (ADC) in the CH32 microcontroller series plays a
 
 **Input Channels.** The ADC in CH32 microcontrollers supports multiple input channels, allowing it to sample different sources. For example, the CH32V003 model features up to **8 external** channels and **2 internal channels for sampling**.
 
-**Resolution.** The ADCs in these microcontrollers generally offer **10-bit resolution**, meaning they can represent input voltages as digital **values ranging from 0 to 1023**.
+**Resolution.** The ADCs in these microcontrollers generally offer **10-bit or 12-bit resolution**, meaning they can represent input voltages as digital **values ranging from 0 to 1023(4095)**.
 
 ## Channels and pins
 
@@ -126,3 +126,38 @@ ADC Sampling Time refers to the duration that the ADC allows its sample-and-hold
 |ADC_SampleTime_57Cycles|5u|
 |ADC_SampleTime_73Cycles|6u|
 |ADC_SampleTime_241Cycles|7u|
+
+
+# Registers
+
+All registers of an ADC are 32bit wide. Some of the bits might be reserved.
+
+An MCU can have several ADC's (1 .. x). Each ADC has a couple of registers associated with it:
+
+**Configuration Registers**
+|Name|Offset from base address|Description|
+|-|-|-|
+|CTLR1|0x04| Control Register 1 |
+|CTLR2|0x08| Control Register 2 |
+|CTLR2|0x50| Control Register 3* |
+*not available on CH32V003
+
+
+**Data Registers**
+|Name|Offset from base address|Description|
+|-|-|-|
+|STATR|0x00|Status register|
+|SAMPTR1,2|0x0C,0x10|Sample time registers|
+|IOFR1,2,3,4|0x14,0x18, 0x1C, 0x20|Injected data offset registers|
+|WDHTR|0x24|Watchdog high threshold register|
+|WDLTR|0x28|Watchdog low threshold register|
+|RSQR1/2/3|0x2C, 0x30, 0x34|Regular sequence registers|
+|ISQR|0x38|Injected sequence register|
+|IDATAR1/2/3/4|0x3C, 0x40, 0x44, 0x48|Injected data registers|
+|RDATAR|0x4C|Regular data register|
+|DLYR|0x50|Delayed data register (CH32V003 only)|
+|WDTR1/2/3|0x54, 0x58, 0x5C|Watchdog threshold 1,2,3 registers (not available on CH32V003)|
+
+
+# Examples
+
