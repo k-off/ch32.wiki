@@ -158,6 +158,132 @@ An MCU can have several ADC's (1 .. x). Each ADC has a couple of registers assoc
 |DLYR|0x50|Delayed data register (CH32V003 only)|
 |WDTR1/2/3|0x54, 0x58, 0x5C|Watchdog threshold 1,2,3 registers (not available on CH32V003)|
 
+## STATR (Status Register) 
+
+**Offset:** 0x00
+
+**Access:** Read/Write for clear bits
+
+**Function:** Contains ADC status flags
+
+Bits | Name | Description
+-- | -- | --
+0 | AWD | Analog watchdog flag. Set when converted voltage crosses thresholds
+1 | EOC | End of conversion flag. Set when regular channel conversion complete
+2 | JEOC | Injected channel end of conversion flag
+3 | JSTRT | Injected channel start flag
+4 | STRT | Regular channel start flag
+5-31 | Reserved | Must be kept at reset value
+
+## CTLR1 (Control Register 1)
+
+**Offset:** 0x04
+
+**Access:** Read/Write
+
+**Function:** Primary ADC control settings
+
+
+
+Bits | Name | Description
+-- | -- | --
+0 | AWDCH[4:0] | Analog watchdog channel select
+5 | EOCIE | End of conversion interrupt enable
+6 | AWDIE | Analog watchdog interrupt enable
+7 | JEOCIE | Injected channel EOC interrupt enable
+8 | SCAN | Scan mode enable
+9-11 | AWDSGL | Enable watchdog on single/all channels
+12 | JAUTO | Automatic Injected group conversion
+13 | DISCEN | Discontinuous mode on regular channels
+14 | JDISCEN | Discontinuous mode on injected channels
+15-21 | RESERVED | Must be kept at reset value
+22 | JAWDEN | Analog watchdog enable on injected channels
+23 | AWDEN | Analog watchdog enable on regular channels
+24-31 | Reserved | Must be kept at reset value
+
+## CTLR2 (Control Register 2)
+
+**Offset:** 0x08
+
+**Access:** Read/Write
+
+**Function:** Secondary ADC control settings
+
+Bits | Name | Description
+-- | -- | --
+0 | ADON | ADC enable
+1 | CONT | Continuous conversion mode
+2 | CAL | Calibration
+3-7 | Reserved | Must be kept at reset value
+8 | DMA | DMA enable
+9-11 | Reserved | Must be kept at reset value
+12-14 | ALIGN | Data alignment
+15-16 | JEXTSEL | External event select for injected group
+17 | JEXTTRIG | External trigger enable for injected channels
+18-19 | Reserved | Must be kept at reset value
+20-22 | EXTSEL | External event select for regular group
+23 | EXTTRIG | External trigger enable for regular channels
+24-31 | Reserved | Must be kept at reset value
+
+## SAMPTRx (Sample Time Registers)
+
+**SAMPTR1 Offset:** 0x0C
+
+**SAMPTR2 Offset:** 0x10
+
+**Access:** Read/Write
+
+**Function:** Configure sampling time for each channel
+
+## IOFRx (Injected Channel Data Offset Registers)
+
+**Offset:** 0x14, 0x18, 0x1C, 0x20
+
+**Access:** Read/Write
+
+**Function:** Offset values for injected channels
+
+## WDHTR/WDLTR (Watchdog High/Low Threshold)
+
+**WDHTR Offset:** 0x24
+
+**WDLTR Offset:** 0x28
+
+**Access:** Read/Write
+
+**Function:** Define analog watchdog thresholds
+
+## RSQRx (Regular Sequence Registers)
+
+**Offset:** 0x2C-0x34
+
+**Access:** Read/Write
+
+**Function:** Define regular channel conversion sequence
+
+## ISQR (Injected Sequence Register)
+
+**Offset:** 0x38
+
+**Access:** Read/Write
+
+**Function:** Define injected channel conversion sequence
+
+## IDATARx (Injected Data Registers)
+
+**Offset:** 0x3C-0x48
+
+**Access:** Read-only
+
+**Function:** Store injected channel conversion results
+
+## RDATAR (Regular Data Register)
+
+**Offset:** 0x4C
+
+**Access:** Read-only
+
+**Function:** Stores regular channel conversion result
 
 # Examples
 
