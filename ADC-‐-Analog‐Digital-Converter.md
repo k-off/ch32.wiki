@@ -139,7 +139,7 @@ An MCU can have several ADC's (1 .. x). Each ADC has a couple of registers assoc
 |-|-|-|
 |CTLR1|0x04| Control Register 1 |
 |CTLR2|0x08| Control Register 2 |
-|CTLR2|0x50| Control Register 3* |
+|CTLR3|0x50| Control Register 3* |
 *not available on CH32V003
 
 
@@ -182,8 +182,6 @@ Bits | Name | Description
 **Access:** Read/Write
 
 **Function:** Primary ADC control settings
-
-
 
 Bits | Name | Description
 -- | -- | --
@@ -229,11 +227,37 @@ Bits | Name | Description
 
 **SAMPTR1 Offset:** 0x0C
 
+Bits | Name | Description
+-- | -- | --
+0..2|SMP10| sample time configuration for channel 10
+...|...|...
+15..17|SMP15| sample time configuration for channel 15
+18..31| NA | Reserved
+
 **SAMPTR2 Offset:** 0x10
+
+Bits | Name | Description
+-- | -- | --
+0..2|SMP0| sample time configuration for channel 0
+...|...|...
+27..29|SMP9| sample time configuration for channel 9
+30..31| NA | Reserved
 
 **Access:** Read/Write
 
 **Function:** Configure sampling time for each channel
+
+Sampling time settings
+Value|Description
+-|-
+000|3 cycles
+001|9 cycles
+010|15 cycles
+011|30 cycles
+100|43 cycles
+101|57 cycles
+110|73 cycles
+111|241 cycles
 
 ## IOFRx (Injected Channel Data Offset Registers)
 
@@ -243,13 +267,32 @@ Bits | Name | Description
 
 **Function:** Offset values for injected channels
 
+Bits | Name | Description
+-- | -- | --
+0..9|JOFFSETx| 1)
+10..31|NA|Reserved
+
+1): The data offset value of the injected channel x. When converting the injected channels, this value defines the value used to subtract from the original conversion data. The result of the conversion can be read out in the ADC_IDATARx register.
+
 ## WDHTR/WDLTR (Watchdog High/Low Threshold)
 
 **WDHTR Offset:** 0x24
 
+Bits | Name | Description
+-- | -- | --
+0..9|HT| High threshold
+10..31|NA|Reserved
+
 **WDLTR Offset:** 0x28
 
+Bits | Name | Description
+-- | -- | --
+0..9|LT| Low threshold
+10..31|NA|Reserved
+
 **Access:** Read/Write
+
+One can change the values of WDHTR and WDLTR during the conversion process, but they will take effect at the next conversion.
 
 **Function:** Define analog watchdog thresholds
 
@@ -261,6 +304,25 @@ Bits | Name | Description
 
 **Function:** Define regular channel conversion sequence
 
+**RSQR1**
+Bits | Name | Description
+-- | -- | --
+0..5|SQ13| Index of channel 13 in the conversion sequence
+...|...|...
+15..19|SQ15| Index of channel 15 in the conversion sequence
+20..24|LA| Amount of channels in the conversion sequence
+10..31|NA|Reserved
+
+**RSQR2(3)**
+Bits | Name | Description
+-- | -- | --
+0..5|SQ7(1)| Index of channel 7 (1 in reg. RSQR3) in the conversion sequence
+...|...|...
+25..29|SQ12(6)| Index of channel 12 (6 in reg. RSQR3) in the conversion sequence
+30..31|NA|Reserved
+
+**Max sequence length is 9.**
+
 ## ISQR (Injected Sequence Register)
 
 **Offset:** 0x38
@@ -268,6 +330,16 @@ Bits | Name | Description
 **Access:** Read/Write
 
 **Function:** Define injected channel conversion sequence
+
+Bits | Name | Description
+-- | -- | --
+0..5|SQ1| Index of injected channel 1 in the conversion sequence
+...|...|...
+15..19|SQ4| Index of injected channel 4 in the conversion sequence
+20..21|LA| Amount of channels in the conversion sequence
+10..31|NA|Reserved
+
+**Max sequence length is 9.**
 
 ## IDATARx (Injected Data Registers)
 
@@ -284,6 +356,40 @@ Bits | Name | Description
 **Access:** Read-only
 
 **Function:** Stores regular channel conversion result
+
+Bits | Name | Description
+-- | -- | --
+0..15|DATA| Data from conversion, left- or right-aligned
+16..31|NA| Reserved
+
+## IDATARx (Injected Data Register)
+
+**Offset:** 0x3C, 0x40, 0x44, 0x48
+
+**Access:** Read-only
+
+**Function:** Stores regular channel conversion result
+
+Bits | Name | Description
+-- | -- | --
+0..15|DATA| Data from conversion, left- or right-aligned
+16..31|NA| Reserved
+
+## DLYR (Delayed Data Register)
+
+**CH32V003x only**
+
+**Offset:** 0x4C
+
+**Access:** R/W
+
+**Function:** Data delay settings
+
+Bits | Name | Description
+-- | -- | --
+0..9|DLYVLU| External trigger delay value in ADC clock cycles 0..1023
+10|DLYSRC| External trigger source: 0 - regular channel, 1 - injected channel
+11..31|NA| Reserved
 
 # Examples
 
