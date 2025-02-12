@@ -38,7 +38,7 @@ CH32V003 channel to pin mapping:
 
 *** When using these ADC channels, the corresponding pins need to be configured for analog input mode in software before performing ADC conversions
 
-Channel 8 is used to measure the internal reference voltage, which is typically around 1.2V1. It can be used to calculate the actual VCC voltage of the microcontroller.
+Channel 8 is used to measure the internal reference voltage, which is typically around 1.2V. It can be used to calculate the actual VCC voltage of the microcontroller.
 
 Channel 9 is connected to the chip's internal temperature sensor. It allows for measuring the chip's internal temperature.
 
@@ -287,3 +287,255 @@ Bits | Name | Description
 
 # Examples
 
+## Enable ADC with regular channels
+
+```
+// ADC initialization with regular channels
+void ADC_Init_Regular(void) {
+    // Enable ADC clock
+    RCC->APB2PCENR |= RCC_APB2Periph_ADC1;
+    
+    // Reset ADC
+    RCC->APB2PRSTR |= RCC_APB2Periph_ADC1;
+    RCC->APB2PRSTR &= ~RCC_APB2Periph_ADC1;
+    
+    // Configure ADC clock divider
+    RCC->CFGR0 &= ~(0x3F << 11);
+    RCC->CFGR0 |= (0x6 << 11);  // ADC clock = APB2/8
+    
+    // Power up ADC
+    ADC1->CTLR2 |= ADC_ADON;
+    
+    // Wait for stable power
+    for(volatile uint16_t i = 0; i < 1000; i++);
+    
+    // Start calibration
+    ADC1->CTLR2 |= ADC_CAL;
+    while(ADC1->CTLR2 & ADC_CAL);
+    
+    // Configure for regular channels
+    ADC1->SAMPTR2 = 0x0707;  // Set sampling time for channels 0-1
+    ADC1->RSQR1 = 0x00000001;  // 2 conversions in regular sequence
+    ADC1->RSQR3 = 0x00000010;  // CH1 first, CH0 second
+}
+```
+
+## Setup timer as External Trigger
+
+```
+// Setup ADC with external trigger on TRGO
+void ADC_ExtTrig_Setup(void) {
+    // Configure external trigger source
+    ADC1->CTLR2 &= ~ADC_EXTSEL;
+    ADC1->CTLR2 |= (0x7 << 17);  // Select TRGO as trigger
+    
+    // Enable external trigger
+    ADC1->CTLR2 |= ADC_EXTTRIG;
+    
+    // Enable Timer as trigger source
+    TIM1->CR2 &= ~TIM_CR2_MMS;
+    TIM1->CR2 |= TIM_TRGOSource_Update;
+}
+```
+
+## Setup Analog Watchdog
+
+```
+// Configure analog watchdog
+void ADC_Watchdog_Setup(void) {
+    // Set watchdog thresholds
+    ADC1->WDHTR = 0x0FFF;  // High threshold
+    ADC1->WDLTR = 0x0000;  // Low threshold
+    
+    // Configure watchdog channel
+    ADC1->CTLR1 &= ~ADC_AWDCH;
+    ADC1->CTLR1 |= (0x01);  // Watch channel 1
+    
+    // Enable watchdog on single channel
+    ADC1->CTLR1 |= ADC_AWDSGL;
+    
+    // Enable watchdog
+    ADC1->CTLR1 |= ADC_AWDEN;
+    
+    // Enable watchdog interrupt
+    ADC1->CTLR1 |= ADC_AWDIE;
+    NVIC_EnableIRQ(ADC1_IRQn);
+}
+```
+
+## Setup conversion modes
+
+```
+// Single mode, single channel
+void ADC_Single_Mode(void) {
+    ADC1->CTLR2 &= ~ADC_CONT;  // Disable continuous mode
+    ADC1->RSQR1 = 0x00000000;  // One conversion
+    ADC1->RSQR3 = 0x00000001;  // Channel 1
+}
+
+// Continuous mode
+void ADC_Continuous_Mode(void) {
+    ADC1->CTLR2 |= ADC_CONT;  // Enable continuous mode
+    ADC1->RSQR1 = 0x00000003;  // Four conversions
+    ADC1->RSQR3 = 0x03020100;  // Channels 0-3
+}
+```
+
+## TIM1 triggers ADC, ADC changes PWM
+
+```
+// CH32V003 TIM1 PWM and ADC triggered conversion setup
+#include "ch32v00x.h"
+
+// Function prototypes
+void GPIO_Configuration(void);
+void TIM1_Configuration(void);
+void ADC_Configuration(void);
+void NVIC_Configuration(void);
+
+// Global variables for ADC results
+volatile uint16_t ADC_InjectedValue = 0;
+
+int main(void) {
+    // Initialize system clocks
+    SystemInit();
+    
+    // Configure all peripherals
+    GPIO_Configuration();
+    TIM1_Configuration();
+    ADC_Configuration();
+    NVIC_Configuration();
+    
+    while(1) {
+        // Main loop
+    }
+}
+
+void GPIO_Configuration(void) {
+    // Enable GPIOD peripheral clock
+    RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOD, ENABLE);
+    
+    // Configure PD0 and PD2 as TIM1 PWM outputs (Push-pull, max speed 50MHz)
+    GPIO_InitTypeDef GPIO_InitStructure;
+    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_0 | GPIO_Pin_2;
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF_PP;
+    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
+    GPIO_Init(GPIOD, &GPIO_InitStructure);
+    
+    // Configure PD4 as analog input for ADC
+    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_4;
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AIN;
+    GPIO_Init(GPIOD, &GPIO_InitStructure);
+}
+
+void TIM1_Configuration(void) {
+    // Enable TIM1 peripheral clock
+    RCC_APB2PeriphClockCmd(RCC_APB2Periph_TIM1, ENABLE);
+    
+    // Time base configuration
+    TIM_TimeBaseInitTypeDef TIM_TimeBaseStructure;
+    TIM_TimeBaseStructure.TIM_Period = 999;          // 1000 steps for PWM
+    TIM_TimeBaseStructure.TIM_Prescaler = 47;        // 48MHz/48 = 1MHz timer clock
+    TIM_TimeBaseStructure.TIM_ClockDivision = 0;
+    TIM_TimeBaseStructure.TIM_CounterMode = TIM_CounterMode_Up;
+    TIM_TimeBaseStructure.TIM_RepetitionCounter = 0;
+    TIM_TimeBaseInit(TIM1, &TIM_TimeBaseStructure);
+    
+    // PWM configuration for Channel 1 (PD0)
+    TIM_OCInitTypeDef TIM_OCInitStructure;
+    TIM_OCInitStructure.TIM_OCMode = TIM_OCMode_PWM1;
+    TIM_OCInitStructure.TIM_OutputState = TIM_OutputState_Enable;
+    TIM_OCInitStructure.TIM_Pulse = 500;            // 50% duty cycle
+    TIM_OCInitStructure.TIM_OCPolarity = TIM_OCPolarity_High;
+    TIM_OC1Init(TIM1, &TIM_OCInitStructure);
+    
+    // PWM configuration for Channel 3 (PD2)
+    TIM_OCInitStructure.TIM_Pulse = 250;            // 25% duty cycle
+    TIM_OC3Init(TIM1, &TIM_OCInitStructure);
+    
+    // Configure CC3 as trigger output (TRGO)
+    TIM_SelectOutputTrigger(TIM1, TIM_TRGOSource_OC3Ref);
+    
+    // Enable TIM1 interrupts for CC3
+    TIM_ITConfig(TIM1, TIM_IT_CC3, ENABLE);
+    
+    // Enable TIM1 main output (required for advanced timers)
+    TIM_CtrlPWMOutputs(TIM1, ENABLE);
+    
+    // Enable TIM1
+    TIM_Cmd(TIM1, ENABLE);
+}
+
+void ADC_Configuration(void) {
+    // Enable ADC peripheral clock
+    RCC_APB2PeriphClockCmd(RCC_APB2Periph_ADC1, ENABLE);
+    
+    // Configure ADC clock (PCLK2/8)
+    RCC_ADCCLKConfig(RCC_PCLK2_Div8);
+    
+    // ADC configuration
+    ADC_InitTypeDef ADC_InitStructure;
+    ADC_InitStructure.ADC_Mode = ADC_Mode_Independent;
+    ADC_InitStructure.ADC_ScanConvMode = DISABLE;
+    ADC_InitStructure.ADC_ContinuousConvMode = DISABLE;
+    ADC_InitStructure.ADC_ExternalTrigConv = ADC_ExternalTrigInjecConv_T1_CC3;
+    ADC_InitStructure.ADC_DataAlign = ADC_DataAlign_Right;
+    ADC_InitStructure.ADC_NbrOfChannel = 1;
+    ADC_Init(ADC1, &ADC_InitStructure);
+    
+    // Configure injected channel for PD4 (ADC Channel 4)
+    ADC_InjectedChannelConfig(ADC1, ADC_Channel_4, 1, ADC_SampleTime_239Cycles5);
+    
+    // Enable ADC injected interrupts
+    ADC_ITConfig(ADC1, ADC_IT_JEOC, ENABLE);
+    
+    // Enable external trigger for injected channels
+    ADC_ExternalTrigInjectedConvCmd(ADC1, ENABLE);
+    
+    // Enable ADC
+    ADC_Cmd(ADC1, ENABLE);
+    
+    // Calibrate ADC
+    ADC_ResetCalibration(ADC1);
+    while(ADC_GetResetCalibrationStatus(ADC1));
+    ADC_StartCalibration(ADC1);
+    while(ADC_GetCalibrationStatus(ADC1));
+}
+
+void NVIC_Configuration(void) {
+    NVIC_InitTypeDef NVIC_InitStructure;
+    
+    // Configure TIM1 CC3 interrupt
+    NVIC_InitStructure.NVIC_IRQChannel = TIM1_CC_IRQn;
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0;
+    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
+    NVIC_Init(&NVIC_InitStructure);
+    
+    // Configure ADC interrupt
+    NVIC_InitStructure.NVIC_IRQChannel = ADC1_IRQn;
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 1;
+    NVIC_Init(&NVIC_InitStructure);
+}
+
+// TIM1 CC interrupt handler
+void TIM1_CC_IRQHandler(void) {
+    if(TIM_GetITStatus(TIM1, TIM_IT_CC3) != RESET) {
+        // Clear interrupt flag
+        TIM_ClearITPendingBit(TIM1, TIM_IT_CC3);
+        
+        // Add any CC3 specific code here
+    }
+}
+
+// ADC interrupt handler
+void ADC1_IRQHandler(void) {
+    if(ADC_GetITStatus(ADC1, ADC_IT_JEOC) != RESET) {
+        // Read injected conversion result
+        ADC_InjectedValue = ADC_GetInjectedConversionValue(ADC1, ADC_InjectedChannel_1);
+
+        // Clear interrupt flag
+        ADC_ClearITPendingBit(ADC1, ADC_IT_JEOC);
+    }
+}
+```
